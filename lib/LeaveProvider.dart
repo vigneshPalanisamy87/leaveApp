@@ -12,16 +12,22 @@ class LeaveProvider extends ChangeNotifier {
   List<LeaveBalance> get leaveBalances => _leaveBalances;
   List<LeaveRequest> get leaveRequests => _leaveRequests;
 
-  // List<LeaveBalance> _leaveBalances = [
-  //   LeaveBalance(type: 'Annual Leave', days: 14.0),
-  //   LeaveBalance(type: 'Medical Leave', days: 14.0),
-  //   LeaveBalance(type: 'Floating Holiday', days: 2.0),
-  // ];
+  List<LeaveBalance> _defaultleaveBalances = [
+    LeaveBalance(type: 'Annual Leave', days: 14.0),
+    LeaveBalance(type: 'Medical Leave', days: 14.0),
+    LeaveBalance(type: 'Floating Holiday', days: 2.0),
+  ];
 
-  // void addLeaveRequest(LeaveRequest request) {
-  //   _leaveRequests.add(request);
-  //   notifyListeners();
-  // }
+  Future<void> defaultData() async {
+    final balanceSnapshot = await _db.collection('leaveBalances').get();
+    if (balanceSnapshot.size == 0) {
+      for (LeaveBalance leaveBalance in _defaultleaveBalances) {
+        await _db.collection('leaveBalances').add(leaveBalance.toJson());
+        _leaveBalances.add(leaveBalance);
+      }
+    }
+    fetchData();
+  }
 
   Future<void> fetchData() async {
     // Fetch leave balances
@@ -52,7 +58,9 @@ class LeaveProvider extends ChangeNotifier {
         .get();
 
     if (query.docs.isNotEmpty) {
-      await query.docs.first.reference.update({'days': newDays});
+      LeaveBalance leaveBalance = LeaveBalance.fromJson( query.docs.first.data());
+      double days = leaveBalance.days - newDays;
+      await query.docs.first.reference.update({'days': days});
     } else {
       await _db.collection('leaveBalances').add({
         'type': type,
@@ -62,14 +70,6 @@ class LeaveProvider extends ChangeNotifier {
 
     await fetchData(); // Refresh from DB
   }
-
-  // void updateBalance(String type, double newDays) {
-  //   final index = _leaveBalances.indexWhere((b) => b.type == type);
-  //   if (index != -1) {
-  //     _leaveBalances[index] = LeaveBalance(type: type, days: newDays);
-  //     notifyListeners();
-  //   }
-  // }
 }
 
 

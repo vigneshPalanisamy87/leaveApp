@@ -170,7 +170,8 @@ class _LeaveRequestPageState extends State<LeaveRequestPage> {
             } : null,
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
-              backgroundColor: Colors.black,
+              backgroundColor: Colors.blue,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Submit'),
           ),

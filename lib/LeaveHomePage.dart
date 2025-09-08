@@ -12,6 +12,7 @@ class LeaveHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leaveProvider = Provider.of<LeaveProvider>(context);
+    leaveProvider.defaultData();
     final leaveBalances = leaveProvider.leaveBalances;
     final leaveRequests = leaveProvider.leaveRequests;
 
@@ -34,21 +35,7 @@ class LeaveHomePage extends StatelessWidget {
           const SizedBox(height: 20),
           const Text("My Leave Requests", style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          ...leaveRequests.map((request) => Card(
-            child: ListTile(
-              title: Text(request.type),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 4),
-                  _subtitleRow("Status", request.status, approved: true),
-                  _subtitleRow("Leave date", '${request.date.day}/${request.date.month}/${request.date.year}'),
-                  _subtitleRow("Total Days", '${request.totalDays}'),
-                ],
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            ),
-          )),
+          ...leaveRequests.map((request) => leaveRequestCard(request)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -60,9 +47,28 @@ class LeaveHomePage extends StatelessWidget {
             builder: (ct) => LeaveRequestPage(),
           ));
         },
-        backgroundColor: Colors.black,
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Leave request'),
+      ),
+    );
+  }
+
+  static Widget leaveRequestCard(LeaveRequest request) {
+    return Card(
+      child: ListTile(
+        title: Text(request.type),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            _statusRow("Status", request.status),
+            _subtitleRow("Leave date", '${request.date.day}/${request.date.month}/${request.date.year}'),
+            _subtitleRow("Total Days", '${request.totalDays}'),
+          ],
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
       ),
     );
   }
@@ -87,24 +93,38 @@ class LeaveHomePage extends StatelessWidget {
     );
   }
 
-  static Widget _subtitleRow(String label, String value, {bool approved = false}) {
+  static Widget _statusRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(color: Colors.black54)),
-          approved
+          value == "approved"
               ? Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: Colors.green.shade100,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Text('APPROVED',
+            child: Text(value,
                 style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
           )
-              : Text(value),
+              : Text(value,
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+        ],
+      ),
+    );
+  }
+
+  static Widget _subtitleRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.black54)),
+          Text(value),
         ],
       ),
     );

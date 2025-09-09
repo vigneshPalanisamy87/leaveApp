@@ -12,7 +12,6 @@ class LeaveHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leaveProvider = Provider.of<LeaveProvider>(context);
-    leaveProvider.defaultData();
     final leaveBalances = leaveProvider.leaveBalances;
     final leaveRequests = leaveProvider.leaveRequests;
 
@@ -128,5 +127,11 @@ class LeaveHomePage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  @override
+  State<StatefulWidget> createState() {
+    // TODO: implement createState
+    throw UnimplementedError();
   }
 }

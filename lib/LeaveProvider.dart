@@ -1,10 +1,17 @@
+import 'dart:ffi';
+import 'dart:math';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:leave_app/LeaveBalance.dart';
 import 'package:leave_app/LeaveRequest.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:leave_app/employee.dart';
 
 class LeaveProvider extends ChangeNotifier {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  Employee? _employee;
+  bool leaveBalanceCreated = false;
 
   List<LeaveBalance> _leaveBalances = [];
   List<LeaveRequest> _leaveRequests = [];
@@ -18,12 +25,23 @@ class LeaveProvider extends ChangeNotifier {
     LeaveBalance(type: 'Floating Holiday', days: 2.0),
   ];
 
+  void setUser(User? user) {
+    if (user != null) {
+       _employee = Employee(id: user.uid,  type: "emmployee");
+        final employees = _db.collection('users');
+        employees.doc(user.uid).set(_employee!.toJson());
+        defaultData();
+    }
+  }
+
   Future<void> defaultData() async {
-    final balanceSnapshot = await _db.collection('leaveBalances').get();
-    if (balanceSnapshot.size == 0) {
+    if (_employee == null || leaveBalanceCreated) return;
+    leaveBalanceCreated = true;
+    final employeeId = _employee!.id;
+    final balanceSnapshot = await _db.collection('users/$employeeId/leaveBalances').get();
+    if (balanceSnapshot.docs.isEmpty) {
       for (LeaveBalance leaveBalance in _defaultleaveBalances) {
-        await _db.collection('leaveBalances').add(leaveBalance.toJson());
-        _leaveBalances.add(leaveBalance);
+        await _db.collection('users/$employeeId/leaveBalances').add(leaveBalance.toJson());
       }
     }
     fetchData();
@@ -31,13 +49,17 @@ class LeaveProvider extends ChangeNotifier {
 
   Future<void> fetchData() async {
     // Fetch leave balances
-    final balanceSnapshot = await _db.collection('leaveBalances').get();
+    if (_employee == null) return;
+
+    final uid = _employee!.id;
+
+    final balanceSnapshot = await _db.collection('users/$uid/leaveBalances').get();
     _leaveBalances = balanceSnapshot.docs.map((doc) {
       return LeaveBalance.fromJson(doc.data());
     }).toList();
 
     // Fetch leave requests
-    final requestSnapshot = await _db.collection('leaveRequests').get();
+    final requestSnapshot = await _db.collection('users/$uid/leaveRequests').get();
     _leaveRequests = requestSnapshot.docs.map((doc) {
       return LeaveRequest.fromJson(doc.data());
     }).toList();
@@ -46,14 +68,20 @@ class LeaveProvider extends ChangeNotifier {
   }
 
   Future<void> addLeaveRequest(LeaveRequest request) async {
-    await _db.collection('leaveRequests').add(request.toJson());
+    if (_employee == null) return;
+
+    final uid = _employee!.id;
+    await _db.collection('users/$uid/leaveRequests').add(request.toJson());
     _leaveRequests.add(request);
     notifyListeners();
   }
 
   Future<void> updateBalance(String type, double newDays) async {
+    if (_employee == null) return;
+
+    final uid = _employee!.id;
     final query = await _db
-        .collection('leaveBalances')
+        .collection('users/$uid/leaveBalances')
         .where('type', isEqualTo: type)
         .get();
 
@@ -62,7 +90,7 @@ class LeaveProvider extends ChangeNotifier {
       double days = leaveBalance.days - newDays;
       await query.docs.first.reference.update({'days': days});
     } else {
-      await _db.collection('leaveBalances').add({
+      await _db.collection('users/$uid/leaveBalances').add({
         'type': type,
         'days': newDays,
       });
